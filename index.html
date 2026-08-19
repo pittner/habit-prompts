@@ -30,6 +30,11 @@ button.copy{position:absolute;top:16px;right:16px;background:transparent;color:v
 button.copy:hover{background:var(--acc);color:#0f1115}
 .cta{background:var(--card);border:1px solid var(--acc);border-radius:14px;padding:22px;margin:44px 0}
 .cta a.btn{display:inline-block;background:var(--acc);color:#0f1115;font-weight:600;text-decoration:none;border-radius:10px;padding:12px 20px;margin-top:10px}
+.after{margin:14px 0 0;padding:15px 16px;background:#12261a;border:1px solid #2e5c3f;border-left:3px solid var(--acc);border-radius:10px}
+.after strong{display:block;margin:0 0 4px;font-size:15.5px}
+.after p{margin:8px 0 0;color:var(--mut);font-size:14.5px;line-height:1.6}
+.after a.btn{display:inline-block;background:var(--acc);color:#0f1115;font-weight:600;text-decoration:none;border-radius:10px;padding:10px 18px;margin-top:12px}
+.after p.fine{font-size:13px;margin-top:10px}
 footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 </style>
 </head>
@@ -398,14 +403,105 @@ Tell me which habit to start with given [MY SITUATION] and why that one first.</
   </footer>
 </div>
 <script>
-document.querySelectorAll('button.copy').forEach(function(b){
-  b.addEventListener('click',function(){
-    var t=document.getElementById(b.dataset.target);
-    navigator.clipboard.writeText(t.innerText).then(function(){
-      var o=b.textContent; b.textContent='Copied'; setTimeout(function(){b.textContent=o},1400);
+(function(){
+  var EV  = "https://bemooore.com/api/event.php";
+  var APP = "https://apps.apple.com/us/app/id6505137869?utm_source=github_pages&utm_medium=referral&utm_campaign=habit_prompts";
+
+  /* text/plain keeps sendBeacon a CORS-simple request: no preflight, no server CORS change. */
+  function bmEvent(name, detail){
+    try{
+      var body = JSON.stringify({
+        event: name,
+        src: "habit_prompts_pages",
+        detail: String(detail || ""),
+        utm: location.pathname + location.search
+      });
+      if(navigator.sendBeacon){
+        navigator.sendBeacon(EV, new Blob([body], {type:"text/plain"}));
+      }else{
+        fetch(EV,{method:"POST",headers:{"Content-Type":"text/plain"},body:body,keepalive:true,mode:"no-cors"}).catch(function(){});
+      }
+    }catch(e){}
+  }
+
+  /* page_engaged: fire-once after 6 s dwell OR 25 % scroll. A fetcher never runs
+     this, so it separates a real browser from a crawler hitting the same URL. */
+  (function(){
+    var fired = false;
+    function fire(why){ if(fired) return; fired = true; bmEvent("page_engaged", why); }
+    setTimeout(function(){ fire("dwell6s"); }, 6000);
+    window.addEventListener("scroll", function(){
+      var d = document.documentElement, max = d.scrollHeight - d.clientHeight;
+      if(max > 0 && (d.scrollTop || document.body.scrollTop) / max >= 0.25) fire("scroll25");
+    }, {passive:true});
+  })();
+
+  /* Measured at the moment of the click, not by a pageview on the App Store. */
+  document.addEventListener("click", function(e){
+    var a = e.target && e.target.closest ? e.target.closest('a[href*="apps.apple.com"]') : null;
+    if(!a) return;
+    var panel = a.closest(".after");
+    if(panel) bmEvent("after_copy_cta_click", panel.getAttribute("data-pid") || "");
+    else      bmEvent("cta_click", (a.textContent || "").trim().slice(0, 60));
+  }, true);
+
+  /* The offer lands where the value was just delivered. A copied prompt answers
+     once, in a chat window you have to remember to open, and the day you slip is
+     exactly the day you will not open it. That gap is the product, so the panel
+     appears under the card that was just copied - one at a time, never stacked. */
+  var openPanel = null;
+  function showAfter(card, pid){
+    var mine = card.querySelector(".after");
+    if(openPanel && openPanel !== mine){ openPanel.hidden = true; }
+    if(mine){ mine.hidden = false; openPanel = mine; return; }
+    var d = document.createElement("div");
+    d.className = "after";
+    d.setAttribute("data-pid", pid);
+    d.innerHTML =
+      '<strong>Copied. Paste it into ChatGPT, Claude or Gemini.</strong>'
+    + '<p>One thing this prompt cannot do is come back tomorrow. It answers once, in a chat window you have to remember to open, and the day you slip is exactly the day you will not open it.</p>'
+    + '<p>BeMooore is the other half: it asks on its own every day, and when you miss one it does not reset you to zero.</p>'
+    + '<a class="btn" href="' + APP + '" rel="noopener">Get BeMooore on the App Store</a>'
+    + '<p class="fine">Free to download &middot; 7-day free trial &middot; then $39.99/year &middot; iPhone</p>';
+    card.appendChild(d);
+    openPanel = d;
+    bmEvent("after_copy_shown", pid);
+  }
+
+  function legacyCopy(text){
+    try{
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.top = "-1000px";
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    }catch(e){ return false; }
+  }
+
+  document.querySelectorAll("button.copy").forEach(function(b){
+    b.addEventListener("click", function(){
+      var t    = document.getElementById(b.dataset.target);
+      var card = b.closest("article.card");
+      var pid  = (card && card.id) || b.dataset.target || "";
+      function copied(){
+        var o = b.textContent;
+        b.textContent = "Copied";
+        setTimeout(function(){ b.textContent = o; }, 1400);
+        bmEvent("prompt_copied", pid);
+        if(card) showAfter(card, pid);
+      }
+      /* Only ever claim "Copied" when the clipboard really took it. */
+      function failed(){ var o = b.textContent; b.textContent = "Select and copy"; setTimeout(function(){ b.textContent = o; }, 2200); }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(t.innerText).then(copied, function(){
+          if(legacyCopy(t.innerText)) copied(); else failed();
+        });
+      }else if(legacyCopy(t.innerText)){ copied(); }else{ failed(); }
     });
   });
-});
+})();
 </script>
 </body>
 </html>
