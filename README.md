@@ -389,9 +389,9 @@ Tell me which habit to start with given [MY SITUATION] and why that one first.
 
 ## Want a mentor that does this every day, not just when you remember to open a chat?
 
-These prompts work best in the moment you slip, which is exactly the moment you do not feel like opening anything. **[BeMooore](https://apps.apple.com/us/app/id6505137869?utm_source=github&utm_medium=referral&utm_campaign=habit_prompts)** on iPhone is a habit tracker with an AI mentor built on the same idea as this pack: a missed day is information, not a verdict. It checks in when life gets in the way, helps you work out what happened, and gets you back before one missed day turns into a quit.
+These prompts work best in the moment you slip, which is exactly the moment you do not feel like opening anything. **[BeMooore](https://apps.apple.com/us/app/id6505137869?utm_source=github&utm_medium=referral&utm_campaign=habit_prompts&ppid=35c2d08f-1275-4d05-99b1-2f93754f24b3)** on iPhone is a habit tracker with an AI mentor built on the same idea as this pack: a missed day is information, not a verdict. It checks in when life gets in the way, helps you work out what happened, and gets you back before one missed day turns into a quit.
 
-👉 **Get BeMooore on the App Store: https://apps.apple.com/us/app/id6505137869?utm_source=github&utm_medium=referral&utm_campaign=habit_prompts**
+👉 **Get BeMooore on the App Store: https://apps.apple.com/us/app/id6505137869?utm_source=github&utm_medium=referral&utm_campaign=habit_prompts&ppid=35c2d08f-1275-4d05-99b1-2f93754f24b3**
 
 Free to download · 7-day free trial · then $39.99/year · iPhone
 
